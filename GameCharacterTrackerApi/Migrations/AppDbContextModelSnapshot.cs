@@ -23,11 +23,11 @@ namespace GameCharacterTrackerApi.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Game")
-                        .IsRequired()
+                        .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
-                        .IsRequired()
+                        .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Power")
@@ -37,7 +37,7 @@ namespace GameCharacterTrackerApi.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Role")
-                        .IsRequired()
+                        .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");

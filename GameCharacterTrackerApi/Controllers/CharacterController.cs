@@ -20,14 +20,14 @@ public class CharacterController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<List<GameCharacter>>> GetCharacters()
     {
-        return await _db.GameCharacters.ToListAsync();
+        return await _db.GameCharacters.AsNoTracking().ToListAsync();
     }
     
     
     [HttpGet("{id:int}")]
     public async Task<ActionResult<GameCharacter>> GetCharacter(int id)
     {
-        var character = await _db.GameCharacters.FindAsync(id);
+        var character = await _db.GameCharacters.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id);
         
         if (character == null)
         {
@@ -42,7 +42,6 @@ public class CharacterController : ControllerBase
     {
         var newCharacter = new GameCharacter
         {
-            Id = _db.GetNextId(),
             Name = character.Name,
             Game = character.Game,
             Role = character.Role,
@@ -53,11 +52,11 @@ public class CharacterController : ControllerBase
         _db.GameCharacters.Add(newCharacter);
         await _db.SaveChangesAsync();
     
-        return CreatedAtAction(nameof(GetCharacters), new { id = newCharacter.Id }, character);
+        return CreatedAtAction(nameof(GetCharacter), new { id = newCharacter.Id }, character);
     }
 
     
-    [HttpPut("id:int")]
+    [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdateCharacter(int id, PostCharacterDto updatedCharacter)
     {
         var character = await _db.GameCharacters.FindAsync(id);
@@ -79,7 +78,7 @@ public class CharacterController : ControllerBase
     }
 
 
-    [HttpDelete("id:int")]
+    [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteCharacter(int id)
     {
         var character = await _db.GameCharacters.FindAsync(id);

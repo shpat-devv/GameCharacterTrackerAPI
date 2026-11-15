@@ -1,6 +1,36 @@
-@GameCharacterTrackerApi_HostAddress = https://127.0.0.1:7270
+@Host = https://localhost:7270
 
-GET {{GameCharacterTrackerApi_HostAddress}}/weatherforecast/
+### Get all characters
+GET {{Host}}/api/characters
 Accept: application/json
 
-###
+### Create character
+POST {{Host}}/api/characters
+Content-Type: application/json
+
+{
+  "name": "Geralt of Rivia",
+  "game": "The Witcher 3",
+  "role": "Witcher",
+  "power": 95,
+  "rating": 10
+}
+
+### Get character by ID
+GET {{Host}}/api/characters/1
+Accept: application/json
+
+### Update character
+PUT {{Host}}/api/characters/1
+Content-Type: application/json
+
+{
+  "name": "Geralt of Rivia",
+  "game": "The Witcher 3: Wild Hunt",
+  "role": "Master Witcher",
+  "power": 100,
+  "rating": 10
+}
+
+### Delete character
+DELETE {{Host}}/api/characters/1
