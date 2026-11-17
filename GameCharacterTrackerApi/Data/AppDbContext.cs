@@ -13,5 +13,6 @@ public class AppDbContext : DbContext
     {
     }
 
+    public DbSet<User> Users { get; set; }
     public DbSet<GameCharacter> GameCharacters { get; set; } // DbSet is a collection of entities of type GameCharacter
 }
