@@ -4,70 +4,81 @@ using Microsoft.EntityFrameworkCore;
 using GameCharacterTrackerApi.Models;
 using GameCharacterTrackerApi.Dtos;
 using GameCharacterTrackerApi.Data;
+using GameCharacterTrackerApi.Services;
+using Microsoft.AspNetCore.Authorization;
 
 namespace GameCharacterTrackerApi.Controllers;
 
-//Create API Controller for User
 [ApiController]
 [Route("api/user")]
 public class UserController : ControllerBase //inherit Base Controller
 {
     //inherit db context
     private readonly AppDbContext _db;
+    private readonly AuthService _authService;
+    private readonly IPasswordHasher<User> _passwordHasher;
 
-    public UserController(AppDbContext db)
+    public UserController(AppDbContext db, AuthService authService, IPasswordHasher<User> passwordHasher)
     {
         _db = db;
+        _authService = authService;
+        _passwordHasher = passwordHasher;
     }
     
-    //Define Request Types
-    [HttpPost("{opt}")]
-    public async Task<ActionResult<User>> CreateUser(string opt, PostUserDto user)
+
+    [HttpPost("login")] //returns raw string token, perhaps return response object
+    public async Task<ActionResult<string>> Login(PostUserDto user)
     {
-        //Create user
+        var existingUser = await _db.Users.FirstOrDefaultAsync(u => u.Username.Trim() == user.Username.Trim());
+        var passwordCheck = _passwordHasher.VerifyHashedPassword(existingUser, existingUser.PasswordHash, user.Password);
+        
+        if (existingUser != null && passwordCheck == PasswordVerificationResult.Success)
+        {
+            var token = _authService.CreateToken(existingUser);
+            return Ok(token);
+        }
+
+        return Unauthorized("Invalid Credentials");
+    }
+    
+    [HttpPost("register")]
+    public async Task<ActionResult<User>> Register(PostUserDto user)
+    {
         var newUser = new User
         {
             Username = user.Username,
-            Password = user.Password,
+            PasswordHash = user.Password,
+            Role = UserRole.User,
             Points = 0
         };
         
-        var existingUser = await _db.Users.FirstOrDefaultAsync(u => u.Username == user.Username);
-        PasswordHasher<User> passwordHasher = new PasswordHasher<User>();
+        var existingUser = await _db.Users.FirstOrDefaultAsync(u => u.Username.Trim() == user.Username.Trim());
 
-        if (opt == "r")
+        if (existingUser != null)
         {
-            //Check if username already exists
-            if (existingUser != null)
-            {
-                return Conflict("Username already exists");
-            }
-        
-            //Hash Password
-            newUser.Password = passwordHasher.HashPassword(newUser, newUser.Password);
-        
-            //Add user to database
-            _db.Users.Add(newUser);
-            await _db.SaveChangesAsync();
-
-            return Accepted();
+            return Conflict("Username already exists");
         }
+    
+        newUser.PasswordHash = _passwordHasher.HashPassword(newUser, newUser.PasswordHash);
         
-        if (opt == "l")
-        {
-            if (existingUser == null)
-            {
-                return NotFound("User not found");
-            }
-            
-            if (passwordHasher.VerifyHashedPassword(existingUser, existingUser.Password, user.Password) == PasswordVerificationResult.Success)
-            {
-                return Accepted();
-            }
+        _db.Users.Add(newUser);
+        await _db.SaveChangesAsync();
 
-            return Unauthorized("Invalid password");
-        }
-
-        return BadRequest();
+        return Ok(newUser);
+    }
+    
+    //Authentication testing
+    [Authorize]
+    [HttpGet]
+    public IActionResult Authenticated()
+    {
+        return Ok("Authenticated");
+    }
+    
+    [Authorize(Roles = "Admin")]
+    [HttpGet("admin-only")]
+    public IActionResult AdminOnly()
+    {
+        return Ok("You are an authenticated admin");
     }
 }

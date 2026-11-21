@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("GameCharacterTrackerApi")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+7794878990b9090d3c66c6946fde60fc6091e700")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+6a6896810798901f379d71c0eeeb748eb34717f7")]
 [assembly: System.Reflection.AssemblyProductAttribute("GameCharacterTrackerApi")]
 [assembly: System.Reflection.AssemblyTitleAttribute("GameCharacterTrackerApi")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

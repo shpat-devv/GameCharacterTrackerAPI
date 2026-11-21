@@ -7,12 +7,18 @@ using Microsoft.EntityFrameworkCore;
 //TODO: Primary Constructor fix
 namespace GameCharacterTrackerApi.Data;
 
-public class AppDbContext : DbContext
+public class AppDbContext (DbContextOptions<AppDbContext> options) : DbContext (options)
 {
-    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
+    public DbSet<User> Users { get; set; } = null!;
+    public DbSet<GameCharacter> GameCharacters { get; set; } = null!; // DbSet is a collection of entities of type GameCharacter
+    
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<User>()
+            .Property(u => u.Role)
+            .HasConversion(
+                role => role.Value,                 // to database (string)
+                value => UserRole.FromValue(value)  // from database
+            );
     }
-
-    public DbSet<User> Users { get; set; }
-    public DbSet<GameCharacter> GameCharacters { get; set; } // DbSet is a collection of entities of type GameCharacter
 }
