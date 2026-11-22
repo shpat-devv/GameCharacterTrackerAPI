@@ -6,6 +6,7 @@ using GameCharacterTrackerApi.Dtos;
 using GameCharacterTrackerApi.Data;
 using GameCharacterTrackerApi.Services;
 using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace GameCharacterTrackerApi.Controllers;
 
@@ -30,9 +31,15 @@ public class UserController : ControllerBase //inherit Base Controller
     public async Task<ActionResult<string>> Login(PostUserDto user)
     {
         var existingUser = await _db.Users.FirstOrDefaultAsync(u => u.Username.Trim() == user.Username.Trim());
+        
+        if (existingUser == null)
+        {
+            return Unauthorized("Invalid Credentials");
+        }
+
         var passwordCheck = _passwordHasher.VerifyHashedPassword(existingUser, existingUser.PasswordHash, user.Password);
         
-        if (existingUser != null && passwordCheck == PasswordVerificationResult.Success)
+        if (passwordCheck == PasswordVerificationResult.Success)
         {
             var token = _authService.CreateToken(existingUser);
             return Ok(token);
@@ -65,6 +72,28 @@ public class UserController : ControllerBase //inherit Base Controller
         await _db.SaveChangesAsync();
 
         return Ok(newUser);
+    }
+
+    [Authorize]
+    [HttpDelete]
+    public async Task<IActionResult> DeleteCurrentUser()
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (!int.TryParse(userIdClaim, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var user = await _db.Users.FindAsync(userId);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        _db.Users.Remove(user);
+        await _db.SaveChangesAsync();
+
+        return NoContent();
     }
     
     //Authentication testing

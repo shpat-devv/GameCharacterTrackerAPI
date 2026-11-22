@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 using GameCharacterTrackerApi.Models;
 using GameCharacterTrackerApi.Dtos;
 using GameCharacterTrackerApi.Data;
+using Microsoft.AspNetCore.Authorization;
 
 namespace GameCharacterTrackerApi.Controllers;
 
@@ -17,13 +19,27 @@ public class CharacterController : ControllerBase
         _db = db;
     }
     
+    [Authorize]
     [HttpGet]
     public async Task<ActionResult<List<GameCharacter>>> GetCharacters()
     {
-        return await _db.GameCharacters.AsNoTracking().ToListAsync();
+        var characters = _db.GameCharacters.AsNoTracking();
+
+        if (!User.IsInRole("Admin"))
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!int.TryParse(userIdClaim, out var userId))
+            {
+                return Unauthorized();
+            }
+
+            characters = characters.Where(character => character.UserId == userId);
+        }
+
+        return await characters.ToListAsync();
     }
     
-    
+    [Authorize]
     [HttpGet("{id:int}")]
     public async Task<ActionResult<GameCharacter>> GetCharacter(int id)
     {
@@ -33,10 +49,16 @@ public class CharacterController : ControllerBase
         {
             return NotFound();
         }
+        
+        if (character.UserId != int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value))
+        {
+            return Unauthorized();
+        }
 
         return character;
     }
     
+    [Authorize]
     [HttpPost]
     public async Task<ActionResult<GameCharacter>> CreateCharacter(PostCharacterDto character)
     {
@@ -46,16 +68,18 @@ public class CharacterController : ControllerBase
             Game = character.Game,
             Role = character.Role,
             Power = character.Power,
-            Rating = character.Rating
+            Rating = character.Rating,
+            UserId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value)
         };
 
         _db.GameCharacters.Add(newCharacter);
         await _db.SaveChangesAsync();
     
-        return CreatedAtAction(nameof(GetCharacter), new { id = newCharacter.Id }, character);
+        return CreatedAtAction(nameof(GetCharacter), new { id = newCharacter.Id }, newCharacter);
     }
 
     
+    [Authorize]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdateCharacter(int id, PostCharacterDto updatedCharacter)
     {
@@ -66,6 +90,11 @@ public class CharacterController : ControllerBase
             return NotFound();
         }
         
+        if (character.UserId != int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value))
+        {
+            return Unauthorized();
+        }
+
         character.Name = updatedCharacter.Name;
         character.Game = updatedCharacter.Game;
         character.Role = updatedCharacter.Role;
@@ -78,6 +107,7 @@ public class CharacterController : ControllerBase
     }
 
 
+    [Authorize]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteCharacter(int id)
     {
@@ -86,6 +116,11 @@ public class CharacterController : ControllerBase
         if (character is null)
         {
             return NotFound();
+        }
+        
+        if (character.UserId != int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value))
+        {
+            return Unauthorized();
         }
 
         _db.GameCharacters.Remove(character);

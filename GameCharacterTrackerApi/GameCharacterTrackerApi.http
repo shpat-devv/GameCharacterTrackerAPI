@@ -1,11 +1,32 @@
 @Host = https://localhost:7270
+@Username = test-user
+@Password = ChangeMe123!
 
-### Get all characters
-GET {{Host}}/api/characters
-Accept: application/json
+### Register a test user (delete the user at the end before running this flow again)
+POST {{Host}}/api/user/register
+Content-Type: application/json
 
-### Create character
+{
+  "username": "{{Username}}",
+  "password": "{{Password}}"
+}
+
+### Log in and save the access token for subsequent requests
+POST {{Host}}/api/user/login
+Content-Type: application/json
+
+{
+  "username": "{{Username}}",
+  "password": "{{Password}}"
+}
+> {%
+  const token = String(response.body).trim().replace(/^\"|\"$/g, "");
+  client.global.set("auth_token", token);
+%}
+
+### Create a character as the logged-in user
 POST {{Host}}/api/characters
+Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 
 {
@@ -15,13 +36,23 @@ Content-Type: application/json
   "power": 95,
   "rating": 10
 }
+> {%
+  client.global.set("character_id", response.body.id);
+%}
 
-### Get character by ID
-GET {{Host}}/api/characters/1
+### Get all characters owned by the logged-in user
+GET {{Host}}/api/characters
+Authorization: Bearer {{auth_token}}
 Accept: application/json
 
-### Update character
-PUT {{Host}}/api/characters/1
+### Get the created character
+GET {{Host}}/api/characters/{{character_id}}
+Authorization: Bearer {{auth_token}}
+Accept: application/json
+
+### Update the created character
+PUT {{Host}}/api/characters/{{character_id}}
+Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 
 {
@@ -32,5 +63,10 @@ Content-Type: application/json
   "rating": 10
 }
 
-### Delete character
-DELETE {{Host}}/api/characters/1
+### Delete the created character
+DELETE {{Host}}/api/characters/{{character_id}}
+Authorization: Bearer {{auth_token}}
+
+### Delete the logged-in user
+DELETE {{Host}}/api/user
+Authorization: Bearer {{auth_token}}

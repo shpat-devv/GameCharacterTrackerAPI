@@ -13,4 +13,5 @@ public class GameCharacter
     public string? Role { get; set; }
     public int Power { get; set; }
     public int Rating { get; set; }
+    public required int  UserId { get; set; }
 }
