@@ -4,6 +4,7 @@ using System.Security.Claims;
 using GameCharacterTrackerApi.Models;
 using GameCharacterTrackerApi.Dtos;
 using GameCharacterTrackerApi.Data;
+using GameCharacterTrackerApi.Logic;
 using Microsoft.AspNetCore.Authorization;
 
 namespace GameCharacterTrackerApi.Controllers;
@@ -127,5 +128,43 @@ public class CharacterController : ControllerBase
         await _db.SaveChangesAsync();
 
         return NoContent();
+    }
+
+    [Authorize]
+    [HttpGet("fight/{id:int}")]
+    public async Task<IActionResult> CharacterFight(int id)
+    {
+        //fight
+        //return result
+
+        var character = await _db.GameCharacters.FindAsync(id);
+        var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value);
+        var user = _db.Users.Find(userId);
+        
+        if (character is null)
+        {
+            return NotFound();
+        }
+        
+        if (character.UserId != userId)
+        {
+            return Unauthorized();
+        }
+
+        var result = Game.Fight(character);
+
+        if (result == Game.CharacterResult.Win)
+        {
+            user.Points += 100;
+            await _db.SaveChangesAsync();
+        }
+        
+        if (result == Game.CharacterResult.Lose)
+        {
+            user.Points -= 50;
+            await _db.SaveChangesAsync();
+        }
+
+        return Ok(result);
     }
 }
